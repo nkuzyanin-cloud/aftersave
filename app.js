@@ -19,7 +19,7 @@ let libraryHash = '#library';
 let gameReturnHash = '#library';
 const toast = document.querySelector('#toast');
 const labels = { library: 'Игры', 'all-games': 'Все игры', wishlist: 'Список желаемого', achievements: 'Достижения', collections: 'Коллекции', sessions: 'Игровые сессии', stats: 'Статистика', news: 'Новости', settings: 'Настройки', game: 'Игра' };
-const sectionIcons = {'all-games':'game',wishlist:'heart',achievements:'trophy',collections:'layers',sessions:'clock',
+const sectionIcons = {'all-games':'library',wishlist:'heart',achievements:'trophy',collections:'layers',sessions:'clock',
   stats:'chart',news:'news',settings:'gear'};
 const HOME_GAME_LIMIT = 6;
 const storeFeeds = new Map();
@@ -67,7 +67,7 @@ let lastSteamAttempt = 0;
 let refreshingRecent = false;
 let steamMessage = '';
 let steamError = false;
-let librarySearchOpen = false;
+let librarySearchOpen = true;
 let collectionLimit = 24;
 let achievementFilter = '';
 let achievementLimit = 24;
@@ -118,7 +118,7 @@ const coverUrl = value => {
 
 function getRoute() {
   const [original, id, tab, extra] = location.hash.slice(1).split('/');
-  const target = original === 'profile' ? 'settings' : original === 'sessions' ? 'stats' : original;
+  const target = original === 'profile' ? 'settings' : original;
   const section = Object.hasOwn(sectionIcons,target) ? target : '';
   return {page:target === 'game' ? 'game' : 'library', section, id,
     tab: !extra && ['notes', 'sessions'].includes(tab) ? tab : 'overview',
@@ -338,7 +338,7 @@ function allGamesPage() {
 
 function homePanel(page, title) {
   return `<section class="home-panel home-${page}" aria-labelledby="home-${page}-title">
-    <header><h2 id="home-${page}-title">${icon(sectionIcons[page],20)}${title}</h2></header>
+    <header><h2 id="home-${page}-title"><a href="#${page}">${icon(sectionIcons[page],20)}${title}${icon('right',18)}</a></h2></header>
     <div class="home-panel-items" data-home-feed="${page}">${homePreview(page)}</div></section>`;
 }
 
@@ -418,23 +418,28 @@ function launcherCards(full = false) {
     const name = esc(displayName(game));
     const status = completionFor(game,record);
     return '<article class="launcher-tile"><a class="launcher-game" href="'+gameHref(game)+'" aria-label="Открыть '+name+'">'+
-      wideCover(game,true,{lazy:true})+'<span class="launcher-game-copy"><strong>'+name+'</strong>'+
+      cover(game,'poster',{eager:!full})+'<span class="launcher-game-copy"><strong>'+name+'</strong>'+
       (status === 'perfect' ? '' : completionBadge(status))+
-      '<small>'+(record?.total ? record.unlocked+' / '+record.total+' достижений' : duration(game.steam?.minutes ?? Math.round(game.hours*60)))+'</small>'+
+      '<small>'+icon('clock',14)+duration(game.steam?.minutes ?? Math.round(game.hours*60))+(full && record?.total ? ' · '+record.unlocked+' / '+record.total : '')+'</small>'+
       (record?.total ? progressBar(achievementPercent(record)) : '')+'</span></a>'+
       (status === 'perfect' ? '<button type="button" class="launcher-perfect" data-action="completion-results" data-id="'+esc(game.id)+'" aria-haspopup="dialog" aria-label="'+name+'. Посмотреть итоги идеальной игры">'+icon('perfect',16)+' Идеально</button>' : '')+
       (full && libraryHidden && game.hidden ? iconButton('restore-game','Вернуть в библиотеку','eye','data-id="'+esc(game.id)+'"') : '')+'</article>';
   }).join('')+'</div>'+(shown.length ? '' : homeEmpty('Игры не найдены.'));
 }
+function gameArtwork(game) {
+  if (!game) return '';
+  return isEldenRing(game) ? './assets/elden-ring-hero.jpg' : steamHero(game.steam?.appid) || coverUrl(game.cover);
+}
+
 function launcherFeature() {
   const game = filtered(libraryGames(),false)[0];
   if (!game) return '<div class="launcher-feature launcher-feature-empty"><h2>Твоя игровая библиотека</h2><a class="btn btn-primary" href="#settings">Подключить Steam</a></div>';
   const record = summaryFor(game);
-  const art = steamHero(game.steam?.appid) || coverUrl(game.cover);
+  const art = gameArtwork(game);
   return '<article class="launcher-feature">'+
     (art ? '<img class="launcher-feature-art" src="'+esc(art)+'" alt="" data-steam-art="'+(game.steam?.appid ?? '')+'" data-art-kind="hero">' : '')+
     '<div class="launcher-feature-copy"><small>Последний запуск</small><h2>'+esc(displayName(game))+'</h2>'+
-    '<p>'+(record?.total ? record.unlocked+' из '+record.total+' достижений' : duration(game.steam?.minutes ?? Math.round(game.hours*60)))+'</p>'+
+    '<p>'+(record?.total ? icon('trophy',20)+' '+record.unlocked+' из '+record.total+' достижений' : duration(game.steam?.minutes ?? Math.round(game.hours*60)))+'</p>'+
     (record?.total ? progressBar(achievementPercent(record)) : '')+
     '<a class="btn btn-primary" href="'+gameHref(game)+'">Карточка игры '+icon('right',18)+'</a></div></article>';
 }
@@ -664,23 +669,28 @@ async function refreshSteamProfile() {
 function refreshNavigation() {
   const selected = route.section || (route.page === 'game' ? 'all-games' : 'library');
   const link = (path,title,glyph,active,extra='') => `<a class="${extra}" href="#${esc(path)}"${active ? ' aria-current="page"' : ''}>${icon(glyph,19)}<span>${esc(title)}</span></a>`;
-  const primary = ['library','all-games','achievements','stats'].map(page =>
-    link(page,page === 'library' ? 'Главная' : labels[page],sectionIcons[page] || 'game',selected === page)).join('');
+  const primary = ['library','all-games','wishlist','achievements'].map(page =>
+    link(page,labels[page],sectionIcons[page] || 'game',selected === page)).join('');
   const children = collections().map(item => {
     const id = encodeURIComponent(item.id);
     return link('collections/'+id,item.name,'layers',selected === 'collections' && route.id === id,'nav-child');
   }).join('');
   const nav = document.querySelector('#navigation');
-  const markup = `<nav aria-label="Навигация"><div class="nav-profile"><a href="#settings" class="nav-settings" aria-label="Настройки" title="Настройки"${selected === 'settings' ? ' aria-current="page"' : ''}>${icon('gear',20)}</a>${deskAccount()}</div><div>${primary}</div>
-    <div class="nav-collections"><div class="nav-collection-head">${link('collections','Коллекции','layers',selected === 'collections' && !route.id)}<button type="button" class="nav-collection-toggle" data-action="toggle-nav-collections" aria-controls="nav-collection-children" aria-expanded="${navigationCollectionsOpen}" aria-label="${navigationCollectionsOpen ? 'Свернуть список коллекций' : 'Развернуть список коллекций'}">${icon('down',16)}</button></div><div class="nav-children" id="nav-collection-children"${navigationCollectionsOpen ? '' : ' hidden'}>${children}</div></div>
-    <div>${link('wishlist','Желаемое','heart',selected === 'wishlist')}${link('news','Новости','news',selected === 'news')}</div>
+  const markup = `<nav aria-label="Навигация"><div class="brand"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M3 12 16 4l13 8M3 24l13-8 13 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>AFTERSAVE</div><div>${primary}</div>
+    <div class="nav-collections"><div class="nav-collection-head">${link('collections','Коллекции','layers',selected === 'collections')}<button type="button" class="nav-collection-toggle" data-action="toggle-nav-collections" aria-controls="nav-collection-children" aria-expanded="${navigationCollectionsOpen}" aria-label="${navigationCollectionsOpen ? 'Свернуть список коллекций' : 'Развернуть список коллекций'}">${icon('down',16)}</button></div><div class="nav-children" id="nav-collection-children"${navigationCollectionsOpen ? '' : ' hidden'}>${children}</div></div>
+    <div>${['sessions','stats','news'].map(page=>link(page,labels[page],sectionIcons[page],selected === page)).join('')}</div>
+    <footer>${link('settings','Настройки','gear',selected === 'settings')}${steamProfile?.account && steamProfile.account === state.steam?.account ? deskAccount() : ''}</footer>
     </nav>`;
   if (nav.dataset.lastMarkup !== markup) {
     const scroll = nav.querySelector('.nav-children')?.scrollTop || 0;
     nav.innerHTML = markup;
     nav.dataset.lastMarkup = markup;
     nav.querySelector('.nav-children').scrollTop = scroll;
-    if (navigationCollectionsOpen) nav.querySelector('.nav-child[aria-current]')?.scrollIntoView({block:'nearest'});
+    if (matchMedia('(max-width: 760px)').matches) {
+      const current = selected === 'collections' ? nav.querySelector('.nav-collection-head a') : nav.querySelector('[aria-current]');
+      const bar = nav.querySelector('nav');
+      if (current) bar.scrollLeft += current.getBoundingClientRect().left - (bar.clientWidth - current.offsetWidth)/2;
+    } else if (navigationCollectionsOpen) nav.querySelector('.nav-child[aria-current]')?.scrollIntoView({block:'nearest'});
   }
 }
 
@@ -768,11 +778,11 @@ function storeFeedContent(page) {
           shown < items.length ? '<p class="dash-empty">Для некоторых игр Steam не предоставил данные магазина.</p>' : '');
   }
   const items = majorNewsOnly ? data.items.filter(item => item.major) : data.items;
-  const featured = items.find(item => item.major);
-  const latest = items.filter(item => item !== featured);
+  const featured = items.find(item => item.major && newsUrl(item)) || items.find(newsUrl);
+  const latest = items.filter(item => item !== featured && newsUrl(item));
   return (record.error ? `<p class="dash-empty" role="status">${esc(record.error)}</p>` : '') +
-    (featured ? newsCard(featured,true) : '') +
-    (latest.length ? `<h2>Последние публикации</h2><ul class="desk-news-list">${latest.map(item => `<li>${newsCard(item)}</li>`).join('')}</ul>` :
+    (featured ? '<div class="news-lead">' + newsCard(featured,true) + latest.slice(0,2).map(item=>newsCard(item)).join('') + '</div>' : '') +
+    (latest.length > 2 ? `<h2>Последние публикации</h2><ul class="desk-news-list">${latest.slice(2).map(item => `<li>${newsCard(item)}</li>`).join('')}</ul>` :
       featured ? '' : `<p class="dash-empty">${data.status === 'updating' ? 'Проверяем новости по библиотеке…' :
         data.status === 'partial' && !data.items.length ? 'Steam пока не загрузил новости для всей библиотеки.' :
         majorNewsOnly ? 'Крупных обновлений пока нет.' : 'Свежих публикаций пока нет.'}</p>`);
@@ -979,6 +989,12 @@ function earnedAchievementSortButton(label, field, ascending, descending) {
     <span aria-hidden="true">${active ? (reverse ? '↑' : '↓') : '↕'}</span></button>`;
 }
 
+function achievementBackdrop(game) {
+  const id = game.steam?.appid;
+  const art = gameArtwork(game);
+  return art ? `<img alt="" src="${esc(art)}" data-art-kind="hero" data-steam-art="${id ?? ''}">` : '';
+}
+
 function achievementEarnedContent(earned, totalUnlocked) {
   const selected = achievementYear ? earned.filter(({item}) =>
     String(new Date(item.time*1000).getFullYear()) === achievementYear) : earned;
@@ -998,6 +1014,7 @@ function achievementEarnedContent(earned, totalUnlocked) {
   return '<div class="ach-earned-content' + (reveal ?
     ' ach-recent-reveal" style="--reveal-elapsed:' + elapsed + 'ms;--history-delay:' + historyDelay + 'ms"' : '"') + '>' +
     '<section class="ach-feature ach-earned-feature" aria-label="Недавние полученные достижения">' +
+    (recent.length ? '<div class="achievement-banner">' + achievementBackdrop(recent[0].game) + achievementFeatureRow(recent[0]) + '</div>' : '') +
     '<div class="ach-earned-intro">' +
       '<div class="ach-intro-copy"><h1>Недавние достижения</h1>' +
         '<p>Последние разблокированные достижения<br>из ваших игр</p></div>' +
@@ -1009,7 +1026,7 @@ function achievementEarnedContent(earned, totalUnlocked) {
       '</div>' +
     '</div>' +
     '<div class="ach-feature-list">' +
-      (recent.length ? recent.map(achievementFeatureRow).join('') :
+      (recent.length ? recent.slice(1).map(achievementFeatureRow).join('') :
       '<p class="ach-feature-empty">В выбранном году нет полученных достижений с известной датой.</p>') +
     '</div></section>' +
     '<div class="ach-earned-history">' +
@@ -1240,6 +1257,21 @@ function sessionChartTooltip(point) {
     </div>`;
 }
 
+// Align each vertex with the original focusable chart column and its tooltip.
+function activityArea(points, ceiling) {
+  const vertices = points.map(({minutes}, index) =>
+    `${index + .5},${100 - minutes / ceiling * 100}`).join(' ');
+  const last = points.length - .5;
+  return `<svg class="activity-area" aria-hidden="true" viewBox="0 0 ${points.length} 100" preserveAspectRatio="none">
+    <defs><linearGradient id="activity-fill" x2="0" y2="1">
+      <stop stop-color="currentColor" stop-opacity=".66"/>
+      <stop offset="1" stop-color="currentColor" stop-opacity=".04"/>
+    </linearGradient></defs>
+    <polygon fill="url(#activity-fill)" points="0.5,100 ${vertices} ${last},100"/>
+    <polyline points="${vertices}" vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  </svg>`;
+}
+
 function sessionActivityChart(data) {
   const points = sessionChartPoints(data,sessionGrouping);
   const max = Math.max(0,...points.map(point => point.minutes));
@@ -1248,7 +1280,9 @@ function sessionActivityChart(data) {
   const divisions = Math.ceil(max/(step*60)) || 1;
   const options = sessionPeriod === 'all' ? [['months','По месяцам'],['years','По годам']] : [['days','По дням'],['weeks','По неделям'],['months','По месяцам']];
   const heading = {days:'по дням',weeks:'по неделям',months:'по месяцам',years:'по годам'}[sessionGrouping];
-  const labelEvery = points.length <= 31 ? 1 : Math.ceil(points.length/30);
+  const labelEvery = Math.max(1,Math.ceil(points.length/9));
+  const area = route.section === 'stats' && max && points.length > 1 ?
+    activityArea(points,divisions*step*60) : '';
   return `<section class="session-card session-chart-panel">
     <div class="session-panel-head"><h2>${icon('chart',19)}Игровое время ${heading}</h2>
       ${sessionSwitch('session-group','Группировка графика',options,sessionGrouping)}</div>
@@ -1257,6 +1291,7 @@ function sessionActivityChart(data) {
         `<span>${numeric((divisions-index)*step)} ч</span>`).join('')}</div>
       <div class="session-chart-scroll" aria-label="Игровое время за выбранный период">
         <div class="session-bars" style="--session-bars:${points.length};--session-ticks:${divisions}">
+          ${area}
           ${points.map((point,index) => `<div class="session-bar-col">
             <div class="session-bar-track" ${point.minutes ? `tabindex="0" data-session-bar ${sessionGrouping !== 'days' ? `data-action="stats-period-recap" data-mode="${sessionGrouping}" data-period="${point.periodKey}" aria-haspopup="dialog"` : ''}
               aria-label="${esc([point.title,sessionDuration(point.minutes),...point.games.map(({game,minutes}) =>
@@ -1295,7 +1330,7 @@ function sessionRecentCards(data) {
     </div>${data.events.length ? `<div class="session-recent-grid">
       ${data.events.slice(0,4).map(({game,day,minutes}) => {
         const earned = data.context.unlocks.get(game.steam.appid + ':' + day) ?? [];
-        return `<a class="session-recent-card" href="${gameHref(game)}">${cover(game,'',{detailed:true})}
+        return `<a class="session-recent-card" href="${gameHref(game)}">${route.section === 'sessions' ? wideCover(game,true) : cover(game,'',{detailed:true})}
           <span class="session-recent-copy"><strong>${esc(displayName(game))}</strong>
             <small>${icon('calendar',14)}${shortDay.format(calendarDate(day))}</small>
             <small>${icon('clock',14)}<b>${sessionDuration(minutes)}</b></small>
@@ -1351,7 +1386,7 @@ for (const event of ['pointerover','pointerout','focusin','focusout']) {
 
 
 function openSessionArchive(limit=20) {
-  if (route.section !== 'stats') return;
+  if (!['sessions','stats'].includes(route.section)) return;
   const context=analyticsContext(),data=sessionDashboardData(context,sessionPeriod);
   const content='<div class="dialog-body session-archive-body">' +
     '<p class="session-archive-caption">Записи сгруппированы по игре и календарному дню.</p>' +
@@ -1627,7 +1662,7 @@ function analyticsLibrary(library) {
   const total = library.length;
   const rate = value => total ? value/total*100 : 0;
   const complete = counts.perfect+counts.beaten;
-  const colors = ['#b5e3f3','#8ebbd5','#6896b3','#405063'];
+  const colors = ['#cccaff','#a8a6ff','#7774c2','#49496b'];
   const labels = [['perfect','Идеально','Все достижения получены'],['beaten','Пройдено','Отмечено прохождение'],['active','Начато','Есть игровой прогресс'],['unstarted','Не начато','Нет игрового прогресса']];
   let end=0;
   const stops=labels.map(([key],i)=>{
@@ -1682,6 +1717,19 @@ function analyticsSessionSummary(data, totals) {
     '<div class="analytics-ach-total"><span>Общее время Steam</span><strong>'+sessionDuration(totals.minutes)+'</strong></div>','analytics-summary');
 }
 
+function sessionControls() {
+  return sessionSwitch('session-period','Период',[['7','7 дней'],['30','30 дней'],['90','90 дней'],['all','Всё время']],sessionPeriod);
+}
+
+function sessionOverview() {
+  const data = sessionDashboardData(analyticsContext(),sessionPeriod);
+  return `<div id="desk-feed" class="session-dashboard session-overview">
+    <div class="session-dashboard-head"><h1>Игровые сессии</h1>${sessionControls()}</div>
+    <div class="analytics-main">${sessionActivityChart(data)}${sessionTopGames(data)}</div>
+    ${sessionRecentCards(data)}
+  </div>`;
+}
+
 function statsPage() {
   const context=analyticsContext();
   const data=sessionDashboardData(context,sessionPeriod);
@@ -1701,7 +1749,7 @@ function statsPage() {
   ];
   return '<div id="desk-feed" class="session-dashboard analytics-dashboard">'+
     '<div class="session-dashboard-head"><div class="analytics-title"><h1>'+icon('chart',26)+'Статистика</h1><p>Игровая активность, достижения и библиотека</p></div>'+
-    '<div class="session-dashboard-actions">'+sessionSwitch('session-period','Период',[['7','7 дней'],['30','30 дней'],['90','90 дней'],['all','Всё время']],sessionPeriod)+
+    '<div class="session-dashboard-actions">'+sessionControls()+
     button('steam-sync','Обновить','refresh','quiet',syncingSteam?'disabled':'')+'</div></div>'+
     (steamMessage&&(syncingSteam||steamError)?'<p class="steam-message" role="status">'+esc(steamMessage)+'</p>':'')+
     '<div class="session-kpis analytics-kpis">'+cards.map(([glyph,label,value,delta])=>'<section class="session-card session-kpi"><div class="session-kpi-icon">'+icon(glyph,22)+'</div><div><small>'+label+'</small><div class="session-kpi-value"><strong>'+value+'</strong>'+delta+'</div></div></section>').join('')+'</div>'+
@@ -1773,8 +1821,9 @@ function refreshDeskFeed(motionClass, background = false) {
   const feed = root.querySelector('#desk-feed');
   if (!feed) return;
   const view = route.section === 'achievements' ? achievementsPage() : route.section === 'stats' ? statsPage() :
+    route.section === 'sessions' ? sessionOverview() :
     sessionsPage(findByRoute(games()));
-  if (background && route.section === 'stats' && !motionClass) {
+  if (background && ['stats','sessions'].includes(route.section) && !motionClass) {
     updateViewChildren(feed,parseView(view).firstElementChild);
     return;
   }
@@ -1792,7 +1841,7 @@ function collectionArt(entry) {
   const {item,grouped} = entry;
   const leading = grouped.find(game => game.id === item.artGameId) || collectionShowcaseGames(grouped,1)[0];
   const id = leading?.steam?.appid;
-  const background = item.banner || (id ? steamHero(id) : '') || (leading ? coverUrl(leading.cover) : '');
+  const background = item.banner || gameArtwork(leading);
   return background ? '<img src="' + esc(background) + '" alt="" loading="lazy" decoding="async"' +
     (!item.banner && id ? ' data-steam-art="' + id + '" data-art-kind="collection-hero"' : '') + '>' : '';
 }
@@ -1834,16 +1883,6 @@ function collectionProgress(entry, featured = false) {
       rate + '"><span style="width:' + rate + '%"></span></div></div>';
 }
 
-function collectionHero(entry) {
-  const {item,grouped} = entry;
-  return '<a href="#collections/' + encodeURIComponent(item.id) + '" class="cv3-feature">' +
-    '<div class="cv3-feature-image" aria-hidden="true">' + collectionArt(entry) + '</div>' +
-    '<div class="cv3-feature-main">' + collectionFacts(entry) +
-      '<div class="cv3-feature-content"><div class="cv3-feature-heading"><h2>' + esc(item.name) + '</h2>' +
-        collectionProgress(entry,true) + '</div>' + collectionBreakdown(grouped) + '</div>' +
-    '</div><div class="cv3-feature-showcase">' + collectionPosters(grouped,4) + '</div></a>';
-}
-
 function collectionRow(entry) {
   const {item,grouped} = entry;
   return '<a href="#collections/' + encodeURIComponent(item.id) + '" class="cv3-card">' +
@@ -1866,7 +1905,7 @@ function memberCard(game) {
   const statusIcon = status === 'beaten' ? 'check' : status === 'unstarted' ? 'layers' : 'clock';
   return '<article class="member-card member-v2-card ' + status + '">' +
     '<a class="member-v2-link" href="' + gameHref(game) + '">' +
-      '<div class="member-v2-art">' + wideCover(game,true,{lazy:true}) +
+      '<div class="member-v2-art">' + (collectionView === 'list' ? wideCover(game,true,{lazy:true}) : cover(game,'poster')) +
         (status === 'perfect' ? '' : '<span class="member-v2-state ' + status + '">' +
         icon(statusIcon,14) + esc(labels[status]) + '</span>') + '</div>' +
       '<div class="member-v2-copy">' +
@@ -1959,13 +1998,13 @@ function collectionsPage(collection) {
     const totals = collectionTotals(source,summaryFor);
     const leader = source.find(game => game.id === collection.artGameId) || collectionShowcaseGames(source,1)[0];
     const id = leader?.steam?.appid;
-    const art = collection.banner || (id ? steamHero(id) : '') || (leader ? coverUrl(leader.cover) : '');
+    const art = collection.banner || gameArtwork(leader);
     return '<div class="desk-collection-detail member-v2">' +
       '<a class="back-link member-v2-back" href="#collections">' + icon('back',17) + ' Все коллекции</a>' +
       '<header class="member-hero member-v2-hero">' +
         (art ? '<img src="' + esc(art) + '" alt="" loading="eager" decoding="async"' +
           (!collection.banner && id ? ' data-steam-art="' + id + '" data-art-kind="collection-hero"' : '') + '>' : '') +
-        '<div class="member-v2-hero-copy"><h2 id="section-dialog-title">' + esc(collection.name) + '</h2>' +
+        '<div class="member-v2-hero-copy"><h2 id="section-dialog-title">' + esc(collection.name) + '</h2><span class="collection-summary">' + icon('game',18) + source.length + icon('clock',18) + duration(totals.minutes) + '</span>' +
           '<div class="heading-actions">' + button('pick-collection','Добавить игру','plus','primary') +
             button('edit-collection','Редактировать','edit','secondary',
             'data-id="' + esc(collection.id) + '"') + '</div></div></header>' +
@@ -1990,8 +2029,7 @@ function collectionsPage(collection) {
   const entries = collectionEntries(currentGames(),collections(),collectionSort,summaryFor);
   const query = collectionQuery.trim().toLocaleLowerCase('ru');
   const list = query ? entries.filter(entry => entry.item.name.toLocaleLowerCase('ru').includes(query)) : entries;
-  const featured = list[0];
-  const rest = list.slice(1);
+
   // Collections can overlap: do not count the same game twice in global totals.
   const uniqueGames = new Map();
   entries.forEach(entry => entry.grouped.forEach(game => uniqueGames.set(game.id,game)));
@@ -2018,10 +2056,9 @@ function collectionsPage(collection) {
       '<input id="cv3-collection-search" type="search" placeholder="Поиск по коллекциям" aria-label="Поиск по коллекциям" value="' + esc(collectionQuery) + '"></label>' +
       sortControls + button('new-collection','Новая коллекция','plus','primary') + '</div>' +
     overview +
-    (featured ? collectionHero(featured) : '') +
     '<div class="cv3-grid">' +
-      (rest.length ? rest.map(collectionRow).join('') :
-        (featured ? '' : '<p class="cv3-empty">' + (query ? 'По запросу ничего не найдено.' : 'Коллекций пока нет. Создай первую подборку.') + '</p>')) +
+      (list.length ? list.map(collectionRow).join('') :
+        '<p class="cv3-empty">' + (query ? 'По запросу ничего не найдено.' : 'Коллекций пока нет. Создай первую подборку.') + '</p>') +
     '</div></div>';
 }
 
@@ -2088,7 +2125,7 @@ function renderSection() {
   document.title = labels[page] + ' · AFTERSAVE';
   const collection = page === 'collections' ? findByRoute(collections()) : null;
   const views = {'all-games':allGamesPage,wishlist:storeFeedPage,news:storeFeedPage,collections:() => collectionsPage(collection),
-    achievements:achievementsPage,stats:statsPage,settings:settingsPage};
+    achievements:achievementsPage,stats:statsPage,sessions:sessionOverview,settings:settingsPage};
   const wasOpen = !sectionDialog.hidden;
   const changed = sectionDialog.dataset.page !== page || sectionDialog.dataset.id !== (route.id ?? '');
   if (changed && page === 'collections') memberQuery = '';
@@ -2099,10 +2136,11 @@ function renderSection() {
   sectionDialog.dataset.id = route.id ?? '';
   sectionDialog.classList.toggle('member-dialog',Boolean(collection));
   sectionDialog.hidden = false;
-  sectionDialog.innerHTML = `<div class="section-dialog-body page page-${page}">${views[page](page)}</div>`;
+  const title = collection || ['stats','sessions'].includes(page) ? '' : `<h1 class="page-title">${labels[page]}</h1>`;
+  sectionDialog.innerHTML = `<div class="section-dialog-body page page-${page}">${title}${views[page](page)}</div>`;
   if (!wasOpen || changed) {
     sectionDialog.querySelector('.desk-collections')?.classList.add('collection-reveal');
-    if (page === 'stats') sectionDialog.querySelector('.session-dashboard')?.classList.add('session-charts-enter');
+    if (['stats','sessions'].includes(page)) sectionDialog.querySelector('.session-dashboard')?.classList.add('session-charts-enter');
   } else if (active) {
     const target = active.id ? sectionDialog.querySelector('#' + CSS.escape(active.id)) :
       active.dataset.action ? sectionDialog.querySelector('[data-action="' + CSS.escape(active.dataset.action) + '"]') : null;
@@ -3166,10 +3204,14 @@ function gameDashboard() {
   const status = completionFor(game,summary);
   const achievementBox = `<section class="game-achievements af-game-achievements" id="steam-achievements" aria-label="Достижения">
     <p class="dash-empty" role="status">${game.steam ? 'Загружаем достижения…' : 'Для этой игры нет данных Steam.'}</p></section>`;
+  const recent = game.steam && route.tab === 'overview' ? sessionContext(game).events.slice(0,5) : [];
+  const history = recent.length ? `<aside class="game-history"><h2>Игровые сессии</h2>
+    ${recent.map(({day,minutes,estimated,uncertain})=>`<div><time>${shortDay.format(calendarDate(day))}</time><strong>${estimated || uncertain ? '≈ ' : ''}${sessionDuration(minutes)}</strong></div>`).join('')}
+    <button class="session-text-action" data-action="desk-game-sessions" aria-haspopup="dialog">Все сессии ${icon('right',16)}</button></aside>` : '';
   const content = route.tab === 'sessions' ? sessionsPage(game) : route.tab === 'notes'
     ? notesPanel(game) + (game.runs.length ? `<details class="panel saved-runs"><summary>Прохождения · ${game.runs.length}</summary>${runsPanel(game)}</details>` : '')
-    : `<div class="desk-game-content">${achievementBox}</div>`;
-  const hero = isEldenRing(game) ? './assets/elden-ring-hero.jpg' : steamHero(game.steam?.appid);
+    : `<div class="desk-game-content">${achievementBox}${history}</div>`;
+  const hero = gameArtwork(game);
   return `<div class="desk-game-page${route.tab === 'overview' ? ' desk-game-achievement-view' : ''}">
     <section class="desk-game-hero">
       ${hero ? `<img class="desk-hero-art" src="${esc(hero)}" alt="" referrerpolicy="no-referrer" ${game.steam ? `data-steam-art="${game.steam.appid}" data-art-kind="hero"` : ''}>` : ''}
@@ -3197,7 +3239,7 @@ function gameDashboard() {
               <dd><input id="game-playthrough-count" type="number" inputmode="numeric" min="${game.status === 'completed' ? 1 : 0}" max="${Number.MAX_SAFE_INTEGER}"
                 step="1" value="${game.playthroughCount}" title="Изменить количество прохождений"></dd>
             </div>
-            <div><dt class="desk-icon-text">${icon('trophy',15)}Достижения</dt><dd id="game-achievement-count">${summary?.total ? summary.unlocked+' / '+summary.total : 'Нет достижений'}</dd></div>
+            <div><dt class="desk-icon-text">${icon('trophy',15)}Достижения</dt><dd id="game-achievement-count">${summary?.total ? summary.unlocked+' / '+summary.total : 'Нет достижений'}</dd><dd id="game-progress">${summary?.total ? progressBar(achievementPercent(summary)) : ''}</dd></div>
             <div><dt class="desk-icon-text">${icon('clock',15)}Время игры</dt><dd>${duration(game.steam?.minutes ?? Math.round(game.hours*60))}</dd></div>
             <div><dt class="desk-icon-text">${icon('calendar',15)}Последний запуск</dt><dd>${steamDate(game.steam?.lastPlayed)}</dd></div>
           </dl>
@@ -3364,6 +3406,7 @@ function drawAchievements(box, record, message = '', loading = false) {
   const count = document.querySelector('#game-achievement-count');
   if (count && record) {
     count.textContent = record.total ? record.unlocked + ' / ' + record.total : 'Нет достижений';
+    document.querySelector('#game-progress').innerHTML = record.total ? progressBar(achievementPercent(record)) : '';
     const badge = document.querySelector('#game-trophy');
     if (badge && game) badge.innerHTML = completionBadge(completionFor(game,record));
   }
