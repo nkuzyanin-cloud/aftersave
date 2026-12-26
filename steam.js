@@ -146,7 +146,7 @@ export function disconnect() {
 
 export async function connect(password, expectedAccount) {
   const response = await send('session',{method:'POST',body:{password}});
-  if (response.status === 401) throw new Error('Пароль AFTERSAVE отклонён.');
+  if (response.status === 401) throw new Error('Пароль PLAYTRACE отклонён.');
   if (response.data?.error === 'session_storage_unavailable' || response.ok && !/^[a-f0-9]{64}$/.test(response.data?.refresh ?? '')) {
     throw new Error('Сервис временно не может сохранить вход Steam. Попробуй чуть позже.');
   }
@@ -154,7 +154,7 @@ export async function connect(password, expectedAccount) {
   validateSession(response.data,expectedAccount);
   const {account,refresh} = response.data;
   remember({account,refresh});
-  if (remembered()?.refresh !== refresh) throw new Error('Браузер не смог сохранить вход Steam. Проверь, разрешено ли хранение данных для AFTERSAVE.');
+  if (remembered()?.refresh !== refresh) throw new Error('Браузер не смог сохранить вход Steam. Проверь, разрешено ли хранение данных для PLAYTRACE.');
   authGeneration++;
   session = response.data;
 }
