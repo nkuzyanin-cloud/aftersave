@@ -769,3 +769,196 @@ body,body:has(.page-game){background:radial-gradient(ellipse at 80% 0,color-mix(
 @media(prefers-reduced-motion:no-preference){
  #app #main .member-v2-grid{animation:trace-in .3s ease-out}
 }
+
+/* Playtrace — journal and statistics. Shared with the cinematic library palette. */
+#app #section-dialog .trace-journal,
+#app #section-dialog .trace-stats {
+  --session-accent: var(--light);
+  gap: clamp(16px,1.5vw,28px);
+}
+#app #section-dialog .trace-journal .session-dashboard-head,
+#app #section-dialog .trace-stats .session-dashboard-head {align-items:center}
+.trace-journal-toolbar,.trace-stats-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;
+  border-bottom:1px solid #ffffff20;padding-bottom:12px;min-width:0;
+}
+#app #section-dialog .trace-journal-toolbar .trace-search{width:min(100%,330px)}
+#app #section-dialog .trace-stats-toolbar>.session-switch:first-child button{
+  font-size:clamp(14px,1.1vw,18px);padding:10px 15px;font-weight:750
+}
+#app #section-dialog .trace-day-filter{
+  display:inline-flex;gap:8px;align-items:center;max-width:100%;padding:8px 12px;border-radius:5px;
+  background:color-mix(in srgb,var(--light) 8%,transparent);border:1px solid color-mix(in srgb,var(--light) 30%,transparent);color:var(--light);
+}
+.trace-journal-layout{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,.92fr);align-items:start;gap:clamp(20px,2.7vw,52px);min-width:0}
+.trace-journal-list{display:grid;gap:14px;min-width:0}
+.trace-journal-label{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.trace-journal-label h2,.trace-journal-day h3{margin:0;font-weight:750}
+.trace-journal-label h2{font-size:clamp(17px,1.25vw,24px)}
+.trace-journal-label small,.trace-journal-day header small{font-size:12px;color:var(--arctic-muted);white-space:nowrap}
+.trace-journal-day{min-width:0}
+.trace-journal-day>header{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  border-bottom:1px solid #ffffff18;padding:9px 4px;color:var(--arctic-muted)
+}
+.trace-journal-day h3{font-size:13px;line-height:1.4}
+#app #section-dialog .trace-journal-row{
+  display:grid;grid-template-columns:clamp(84px,8vw,148px) minmax(0,1fr) auto 16px;align-items:center;gap:clamp(7px,1vw,18px);
+  text-align:left;width:100%;min-width:0;padding:10px 10px 10px 8px;
+  border:1px solid transparent;border-bottom-color:#ffffff0d;border-radius:5px;color:var(--paper);
+  background:transparent;box-shadow:none;position:relative;transition:background .25s,border-color .25s,box-shadow .25s;
+}
+#app #section-dialog .trace-journal-row[aria-pressed=true]{
+  background:linear-gradient(95deg,color-mix(in srgb,var(--trace-tone) 13%,var(--ink)),transparent 115%);
+  border-color:color-mix(in srgb,var(--trace-tone) 26%,transparent);box-shadow:inset 3px 0 var(--trace-tone)
+}
+#app #section-dialog .trace-journal-row:is(:hover,:focus-visible){
+  background:color-mix(in srgb,var(--trace-tone) 9%,var(--ink));border-color:color-mix(in srgb,var(--trace-tone) 30%,transparent)
+}
+.trace-journal-row .wide-cover{width:100%;aspect-ratio:2.15;height:auto;border-radius:4px;overflow:hidden;transition:box-shadow .3s}
+.trace-journal-row .wide-cover img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.trace-journal-row:hover .wide-cover{box-shadow:0 0 14px color-mix(in srgb,var(--trace-tone) 20%,transparent)}
+.trace-journal-row:hover .wide-cover img{transform:scale(1.045)}
+.trace-journal-name{display:grid;gap:6px;min-width:0}
+.trace-journal-name strong{overflow-wrap:anywhere;font-size:clamp(13px,1vw,18px);line-height:1.3}
+.trace-journal-earned,.trace-journal-duration{display:flex;align-items:center;gap:5px;color:var(--trace-tone)}
+.trace-journal-earned{font-size:11px}
+.trace-journal-duration{font-size:clamp(12px,.91vw,16px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trace-journal-row>svg:last-child{color:var(--arctic-muted)}
+.trace-journal-empty{border-top:1px solid #ffffff18;padding:20px 0;color:var(--arctic-muted);font-size:14px}
+.trace-journal-empty h2{font-size:19px;color:var(--paper)}
+#trace-journal-details{position:sticky;top:16px;min-width:0}
+.trace-journal-detail{
+  color:var(--paper);border:1px solid color-mix(in srgb,var(--trace-tone) 24%,#ffffff0c);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--trace-tone) 8%,#121719),#0d1113 70%);
+  border-radius:8px;overflow:hidden;min-width:0;
+}
+.trace-detail-hero{position:relative;isolation:isolate;display:flex;align-items:end;min-height:clamp(180px,16.5vw,370px);overflow:hidden}
+.trace-detail-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-2}
+.trace-detail-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#101416 2%,#101416e8 14%,#10141655 55%,transparent 100%);z-index:-1}
+.trace-detail-title{padding:clamp(15px,2vw,30px) clamp(15px,2vw,30px) 8px;min-width:0;width:100%}
+.trace-detail-title small{display:flex;align-items:center;gap:7px;color:var(--trace-tone);font-size:12px;font-weight:650;text-shadow:0 1px 4px #000}
+.trace-detail-title h2{font-size:clamp(26px,2.3vw,46px);font-weight:800;letter-spacing:-.035em;line-height:1.12;overflow-wrap:anywhere;margin:9px 0 0}
+.trace-detail-body{display:grid;gap:18px;padding:16px clamp(15px,2vw,30px) 25px}
+.trace-detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.trace-detail-facts div{display:grid;gap:7px;padding:12px 0;border-top:1px solid #ffffff23;min-width:0}
+.trace-detail-facts div svg{color:var(--trace-tone)}
+.trace-detail-facts small{font-size:12px;color:var(--arctic-muted);line-height:1.4}
+.trace-detail-facts strong{font-size:clamp(19px,1.7vw,31px);line-height:1.1;font-weight:780;letter-spacing:-.03em;overflow-wrap:anywhere}
+.trace-detail-unlocks h3{margin:0 0 10px;font-size:15px}
+.trace-detail-unlocks ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.trace-detail-unlocks li{display:flex;gap:9px;align-items:center;min-width:0;color:var(--paper);font-size:13px}
+.trace-detail-unlocks li span{overflow-wrap:anywhere}
+.trace-detail-unlocks .desk-trophy-icon{flex:none;width:32px;height:32px}
+.trace-note{color:var(--arctic-muted);font-size:12px;line-height:1.5;margin:0}
+.trace-journal-detail .trace-detail-open{
+  display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--trace-tone);color:#0b1011;
+  border:0;border-radius:3px;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
+  padding:12px 16px;min-height:43px;font-weight:800
+}
+.trace-journal-detail .trace-detail-open:hover{filter:brightness(1.12)}
+/* The same journal detail becomes an accessible native dialog on narrow screens. */
+dialog.trace-session-sheet{margin:auto auto 0;width:min(100%,640px);max-height:calc(100dvh - 20px);border:1px solid #ffffff30;border-radius:14px 14px 0 0;background:#101416;color:var(--paper);overflow-y:auto}
+dialog.trace-session-sheet>.dialog-head{position:sticky;top:0;z-index:3;background:#101416;padding:12px 16px}
+dialog.trace-session-sheet .dialog-body{padding:0 12px max(18px,env(safe-area-inset-bottom));max-height:none;overflow:visible}
+dialog.trace-session-sheet .trace-detail-hero{min-height:clamp(165px,45vw,260px)}
+/* Statistics: activity and lifetime progress have independent visual hierarchies. */
+#app #section-dialog .trace-stats .trace-stats-kpis{
+ grid-template-columns:repeat(var(--metric-count),minmax(0,1fr));gap:clamp(12px,1.5vw,28px)
+}
+#app #section-dialog .trace-stats .session-kpi{
+  border:0;border-top:1px solid #ffffff25;border-radius:0;padding:14px 7px 14px 0;min-height:110px;background:none;box-shadow:none
+}
+#app #section-dialog .trace-stats .session-kpi:first-child{background:linear-gradient(110deg,color-mix(in srgb,var(--light) 8%,transparent),transparent)}
+#app #section-dialog .trace-stats .session-kpi-icon svg{width:23px;height:23px}
+#app #section-dialog .trace-stats .session-kpi-value strong{font-size:clamp(21px,2.15vw,42px);line-height:1.13;letter-spacing:-.035em}
+.trace-stats-main,.trace-stats-secondary,.trace-library-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,2.1vw,40px);align-items:stretch}
+.trace-stats-secondary,.trace-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app #section-dialog .trace-stats .session-card:not(.session-kpi){
+  min-width:0;background:none;border:0;border-top:1px solid #ffffff25;box-shadow:none;border-radius:0;padding:17px 0
+}
+#app #section-dialog .trace-stats .session-panel-head h2{font-size:clamp(16px,1.15vw,21px)}
+#app #section-dialog .trace-stats .session-chart-frame{min-height:clamp(220px,25vh,320px)}
+#app #section-dialog .trace-stats .activity-area{color:var(--light)}
+#app #section-dialog .trace-stats button.session-bar-track{width:100%;height:100%;border:0;border-bottom:1px solid var(--arctic-surface);background:none;box-shadow:none;border-radius:0;padding:0}
+#app #section-dialog .trace-stats .activity-area~.session-bar-col .session-bar-track i{box-shadow:none}
+#app #section-dialog .trace-stats .session-top-game{padding:7px 0;gap:10px;border-radius:4px;transition:background .24s,box-shadow .24s}
+#app #section-dialog .trace-stats .session-top-game.is-leader{background:linear-gradient(90deg,color-mix(in srgb,var(--trace-tone) 9%,transparent),transparent)}
+#app #section-dialog .trace-stats .session-top-game:hover{box-shadow:inset 2px 0 var(--trace-tone);background:color-mix(in srgb,var(--trace-tone) 7%,transparent)}
+#app #section-dialog .trace-stats .session-top-game .cover{width:clamp(36px,3vw,55px)}
+#app #section-dialog .trace-stats .session-top-copy .analytics-meter{height:4px;background:#ffffff14}
+#app #section-dialog .trace-stats .session-top-copy .analytics-meter i{background:var(--trace-tone);transform-origin:left}
+#app #section-dialog .trace-stats .session-top-time{font-size:clamp(12px,1vw,16px);color:var(--trace-tone)}
+#app #section-dialog .trace-stats .analytics-rank{background:none;color:var(--arctic-muted);font-size:12px;width:17px}
+#app #section-dialog .trace-stats :is(.analytics-ach-metrics,.analytics-session-metrics)>div{min-height:62px;background:none;border:0;border-bottom:1px solid #ffffff12;box-shadow:none;border-radius:0;padding:9px 2px;gap:10px;align-items:start}
+#app #section-dialog .trace-stats :is(.analytics-ach-metrics,.analytics-session-metrics)>div svg{color:var(--light);width:19px;height:19px}
+#app #section-dialog .trace-stats .analytics-session-metrics{gap:12px}
+#app #section-dialog .trace-stats .analytics-ach-ranking a{padding:6px 0}
+#app #section-dialog .trace-stats .analytics-ach-ranking a>.cover{width:34px}
+.trace-library-result{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:14px 0 18px}
+.trace-library-result strong{font-size:clamp(33px,3.5vw,62px);font-weight:800;color:var(--light);letter-spacing:-.045em;line-height:1}
+.trace-library-result span{font-size:14px;color:var(--arctic-muted)}
+.trace-library-meter{display:flex;gap:4px;height:11px;min-width:0;background:#ffffff12;border-radius:4px;overflow:hidden}
+.trace-library-meter i{background:var(--tone);min-width:0}
+.trace-library-statuses{margin-top:14px}
+#app #section-dialog .trace-status-row{
+ display:grid;align-items:center;grid-template-columns:9px minmax(0,1fr) auto 50px 16px;gap:10px;min-width:0;
+ width:100%;background:none;color:var(--paper);text-align:left;padding:12px 4px;border:0;border-bottom:1px solid #ffffff15;border-radius:0;box-shadow:none
+}
+#app #section-dialog .trace-status-row:is(:hover,:focus-visible){background:color-mix(in srgb,var(--tone) 7%,transparent);box-shadow:inset 2px 0 var(--tone)}
+.trace-status-row>i{width:9px;height:9px;background:var(--tone);border-radius:50%}
+.trace-status-row>span{display:grid;gap:4px;min-width:0}
+.trace-status-row small{font-size:12px;color:var(--arctic-muted);overflow-wrap:anywhere}
+.trace-status-row>small{text-align:right}
+.trace-status-row>svg{color:var(--arctic-muted)}
+.trace-ach-overview{display:grid;grid-template-columns:minmax(110px,.85fr) minmax(0,1fr);align-items:center;gap:clamp(14px,2vw,35px);padding:24px 0}
+.trace-ach-ring{aspect-ratio:1;width:min(100%,220px);margin:auto;display:grid;place-items:center;background:conic-gradient(var(--light) var(--rate),#ffffff14 0);border-radius:50%;position:relative}
+.trace-ach-ring>div{width:80%;aspect-ratio:1;background:var(--ink);border-radius:50%;display:grid;align-content:center;justify-items:center;gap:5px}
+.trace-ach-ring strong{font-size:clamp(21px,2vw,36px);letter-spacing:-.035em}
+.trace-ach-ring small,.trace-ach-facts small{font-size:12px;color:var(--arctic-muted)}
+.trace-ach-facts{display:grid;gap:13px}
+.trace-ach-facts>div{display:grid;gap:4px;padding-bottom:10px;border-bottom:1px solid #ffffff15}
+.trace-ach-facts strong{font-size:clamp(20px,1.7vw,31px);letter-spacing:-.025em}
+@media(prefers-reduced-motion:no-preference){
+  #app #section-dialog .trace-detail-enter{animation:trace-in .36s cubic-bezier(.17,.68,.19,1) backwards}
+  #app #section-dialog .trace-detail-enter .trace-detail-art{animation:trace-art-in .5s ease-out backwards}
+  #app #section-dialog .trace-stats.session-charts-enter .activity-area{animation:trace-chart-in .6s cubic-bezier(.2,.7,.2,1) backwards}
+  #app #section-dialog .trace-stats .session-charts-enter .activity-area{animation:trace-chart-in .6s cubic-bezier(.2,.7,.2,1) backwards}
+  #app #section-dialog .trace-stats.session-charts-enter :is(.analytics-meter i,.trace-library-meter){animation:measure .55s ease-out backwards}
+  dialog.trace-session-sheet[open]{animation:trace-sheet-in .3s cubic-bezier(.17,.68,.19,1) backwards}
+}
+@keyframes trace-art-in{from{opacity:.35;scale:1.045}to{opacity:1;scale:1}}
+@keyframes trace-chart-in{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes trace-sheet-in{from{opacity:0;translate:0 100%}to{opacity:1;translate:0 0}}
+@media(max-width:1050px){
+  .trace-journal-layout{grid-template-columns:minmax(0,1fr)}
+  #trace-journal-details{display:none}
+  .trace-journal-row .wide-cover{max-width:150px}
+  .trace-stats-main,.trace-stats-secondary,.trace-library-grid{grid-template-columns:minmax(0,1fr)}
+  #app #section-dialog .trace-stats .session-top-game .cover{width:42px}
+}
+@media(max-width:760px){
+  .trace-journal-toolbar,.trace-stats-toolbar{align-items:flex-start;gap:8px}
+  #app #section-dialog .trace-journal-toolbar .trace-search{width:100%}
+  #app #section-dialog .trace-stats .trace-stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #app #section-dialog .trace-stats .session-kpi{grid-column:auto;flex-direction:column;align-items:flex-start;min-height:85px;padding:12px 0}
+  #app #section-dialog .trace-stats-library .session-kpi:last-child{grid-column:1/-1}
+  #app #section-dialog .trace-journal-row{grid-template-columns:clamp(63px,19vw,102px) minmax(0,1fr) auto 12px;gap:6px;padding:9px 4px}
+  .trace-journal-duration svg{display:none}
+  .trace-journal-day h3{font-size:12px}
+  .trace-journal-row>svg:last-child{width:12px}
+  .trace-journal-earned{font-size:10px}
+  #app #section-dialog .trace-stats .analytics-ach-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #app #section-dialog .trace-stats .analytics-ach-metrics>div{display:grid;gap:5px}
+  #app #section-dialog .trace-stats .analytics-session-metrics>div{padding:9px 0;gap:6px}
+  .trace-ach-overview{grid-template-columns:minmax(100px,.8fr) minmax(0,1fr);gap:12px}
+  #app #section-dialog .trace-status-row{grid-template-columns:7px minmax(0,1fr) auto 36px 13px;gap:6px;font-size:13px}
+  .trace-status-row small{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .trace-journal-row,.trace-journal-row .wide-cover img,.trace-stats .session-top-game{transition:none!important}
+  .trace-detail-enter,.trace-detail-art,.trace-stats .activity-area,dialog.trace-session-sheet{animation:none!important}
+}
+@media(min-width:1051px){
+  #trace-journal-details{max-height:calc(100dvh - 32px);overflow-y:auto;scrollbar-width:thin;border-radius:8px}
+}

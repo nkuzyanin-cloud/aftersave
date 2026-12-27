@@ -62,3 +62,28 @@ export function sessionChartPoints({start,today,events}, mode) {
     return {label,title,periodKey:mode === 'weeks' ? Math.floor((key+3)/7) : key,minutes:entries.reduce((sum,event) => sum+event.minutes,0),games:sessionRank(entries)};
   });
 }
+
+// One record represents a game on one calendar day, not necessarily one launch.
+export const sessionEventKey = ({game,day}) => game.steam.appid + ':' + day;
+
+export function sessionJournalData(context, period, {query = '', day = null, today = dayNumber(Date.now())} = {}) {
+  const data = sessionDashboardData(context, day === null ? period : 'all', today);
+  const terms = query.trim().toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
+  const events = data.events.filter(event => {
+    const {game} = event;
+    const name = [displayName(game),displayName(game,true),game.title,game.steam.appid].join(' ').toLocaleLowerCase('ru');
+    return (day === null || day === event.day) && terms.every(term => name.includes(term));
+  });
+  return {...data, events};
+}
+
+export function groupSessionDays(events) {
+  const days = new Map();
+  for (const event of events) {
+    const group = days.get(event.day) ?? {day:event.day,events:[],minutes:0};
+    group.events.push(event);
+    group.minutes += event.minutes;
+    days.set(event.day,group);
+  }
+  return [...days.values()];
+}
